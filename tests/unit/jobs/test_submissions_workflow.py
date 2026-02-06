@@ -90,3 +90,22 @@ class TestSubmissionWorkflow(APITestCase):
 
         self.assertIn(response.status_code, (403,406))
         self.assertEqual(Submission.objects.count(), before_count)
+    def test_submission_rejected_when_team_not_registered(self):
+        """
+        Ensure submissions are rejected and no Submission object is created
+        when the participant team is not registered for the challenge.
+        """
+        before_count = Submission.objects.count()
+
+        # making phase active again
+        self.challenge_phase.start_date = timezone.now() - timedelta(days=2)
+        self.challenge_phase.end_date = timezone.now() + timedelta(days=2)
+        self.challenge_phase.save()
+
+        #removing team from registered teams
+        self.challenge.participant_teams.remove(self.participant_team)
+
+        response = self.client.post(self.url, data={}, format='multipart')
+
+        self.assertIn(response.status_code, (403, 406))
+        self.assertEqual(Submission.objects.count(), before_count)
